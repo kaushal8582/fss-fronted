@@ -1,19 +1,40 @@
 import axios from "axios";
 
+const TOKEN_KEY = "download_app_token";
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api",
+  baseURL: (import.meta.env.VITE_API_URL || "/api").trim(),
   withCredentials: true,
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 export default api;
 
+export function clearStoredToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
 export async function login(password) {
   const { data } = await api.post("/auth/login", { password });
+  if (data.token) {
+    localStorage.setItem(TOKEN_KEY, data.token);
+  }
   return data;
 }
 
 export async function logout() {
-  await api.post("/auth/logout");
+  try {
+    await api.post("/auth/logout");
+  } finally {
+    clearStoredToken();
+  }
 }
 
 export async function checkAuth() {
@@ -65,7 +86,11 @@ export async function downloadPdf(type, number) {
   const path = type === "license" ? "/download/license" : "/download/registration";
 
   try {
-    const response = await api.post(path, { number }, { responseType: "blob" });
+    const response = await api.post(
+      path,
+      { number },
+      { responseType: "blob", timeout: 120000 }
+    );
     const filename = filenameFromHeaders(
       response.headers,
       `${type}-${number}.pdf`
@@ -79,6 +104,20 @@ export async function downloadPdf(type, number) {
         : "",
     };
   } catch (err) {
+    if (err.code === "ECONNABORTED") {
+      const error = new Error(
+        "Download timed out after 2 minutes. Try again — the server may have been waking up."
+      );
+      error.isTimeout = true;
+      throw error;
+    }
+    if (!err.response) {
+      const error = new Error(
+        err.message || "Network error — check your connection and try again."
+      );
+      error.isNetworkError = true;
+      throw error;
+    }
     const parsed = await parseBlobError(err);
     const error = new Error(parsed.error || "Download failed");
     error.authExpired = parsed.authExpired === true;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Login from "./components/Login";
 import DownloadApp from "./pages/DownloadApp";
-import { checkAuth, logout } from "./api/client";
+import { checkAuth, logout, clearStoredToken } from "./api/client";
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(null);
@@ -9,7 +9,10 @@ export default function App() {
   useEffect(() => {
     checkAuth()
       .then(() => setAuthenticated(true))
-      .catch(() => setAuthenticated(false));
+      .catch(() => {
+        clearStoredToken();
+        setAuthenticated(false);
+      });
   }, []);
 
   async function handleLogout() {

@@ -7,7 +7,7 @@ export default defineConfig({
     port: 5174,
     proxy: {
       "/api": {
-        target: "http://localhost:4000",
+        target: "https://fss-backend-6amv.onrender.com",
         changeOrigin: true,
       },
     },

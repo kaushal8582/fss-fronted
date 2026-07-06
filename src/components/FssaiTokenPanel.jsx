@@ -31,7 +31,8 @@ export default function FssaiTokenPanel({ onSaved, onCancel }) {
       <h3>FSSAI session expired</h3>
       <p>
         Paste a fresh Bearer token and x-auth-user-id from browser DevTools
-        (Network tab on foscos.fssai.gov.in), then save and retry download.
+        (Network tab on foscos.fssai.gov.in). Include the session Cookie too —
+        license downloads usually need it.
       </p>
       {error && <div className="error">{error}</div>}
       <form onSubmit={handleSave}>
@@ -55,12 +56,12 @@ export default function FssaiTokenPanel({ onSaved, onCancel }) {
           />
         </div>
         <div className="form-row">
-          <label htmlFor="cookie">Cookie (optional)</label>
+          <label htmlFor="cookie">Cookie (recommended for license downloads)</label>
           <textarea
             id="cookie"
             value={cookie}
             onChange={(e) => setCookie(e.target.value)}
-            placeholder="Session cookie from browser (optional)"
+            placeholder="Paste Cookie header from foscos.fssai.gov.in DevTools"
           />
         </div>
         <div className="token-actions">
